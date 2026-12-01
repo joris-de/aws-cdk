@@ -174,7 +174,10 @@ export interface IBedrockAgentRuntime extends IResource, iam.IGrantable, ec2.ICo
   metricTotalErrors(props?: MetricOptions): Metric;
 
   /**
-   * Return a metric containing the number of agent sessions for this agent runtime.
+   * Return a metric containing the number of new agent sessions for this agent runtime.
+   *
+   * Each session is counted once, when it is created. This is not the number of
+   * currently active sessions.
    */
   metricSessionCount(props?: MetricOptions): Metric;
 
@@ -454,10 +457,13 @@ export abstract class RuntimeBase extends Resource implements IBedrockAgentRunti
   }
 
   /**
-   * Return a metric containing the number of agent sessions for this agent runtime.
+   * Return a metric containing the number of new agent sessions for this agent runtime.
+   *
+   * Each session is counted once, when it is created. This is not the number of
+   * currently active sessions.
    */
   public metricSessionCount(props?: MetricOptions): Metric {
-    return this.metric('SessionCount', { statistic: Stats.SUM, ...props });
+    return this.metric('Sessions', { statistic: Stats.SUM, ...props });
   }
 
   /**

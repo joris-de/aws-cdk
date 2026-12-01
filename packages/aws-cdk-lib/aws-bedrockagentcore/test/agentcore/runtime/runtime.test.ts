@@ -1703,15 +1703,32 @@ describe('Runtime metrics and grant methods tests', () => {
     });
   });
 
-  test('metricSessionCount() produces SessionCount with Sum statistic', () => {
+  test('metricSessionCount() produces Sessions with Sum statistic and per-resource dimensions', () => {
     alarmForMetric('SessionCountAlarm', runtime.metricSessionCount());
 
     const template = Template.fromStack(stack);
     template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-      MetricName: 'SessionCount',
+      MetricName: 'Sessions',
       Namespace: 'AWS/Bedrock-AgentCore',
       Statistic: 'Sum',
+      Dimensions: Match.arrayWith([
+        Match.objectLike({ Name: 'Operation', Value: 'InvokeAgentRuntime' }),
+      ]),
     });
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      MetricName: 'Sessions',
+      Dimensions: Match.arrayWith([
+        Match.objectLike({ Name: 'Name', Value: Match.stringLikeRegexp('.*::DEFAULT$') }),
+      ]),
+    });
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      MetricName: 'Sessions',
+      Dimensions: Match.arrayWith([
+        Match.objectLike({ Name: 'Resource', Value: { 'Fn::GetAtt': [Match.stringLikeRegexp('.*'), 'AgentRuntimeArn'] } }),
+      ]),
+    });
+    // Regression guard: AgentCore does not publish a SessionCount metric.
+    template.resourcePropertiesCountIs('AWS::CloudWatch::Alarm', { MetricName: 'SessionCount' }, 0);
   });
 
   test('metricSessionsAggregated() produces Sessions with only the AggregateOperation dimension', () => {
